@@ -1,0 +1,5 @@
+iterations per suite: 40 (first run per suite discarded as warm-up)
+suite | KeyPackage B | Welcome B | Commit B | message B (120 B plaintext) | KP gen ms | create+add ms | join ms | encrypt ms | decrypt ms
+0x004F X-Wing+AES128GCM+SHA256 (PQ hybrid) | 2674 | 5479 | 5694 | 318 | 0.96 | 4.06 | 2.38 | 0.152 | 0.257
+0x004E X-Wing+AES256GCM+SHA384 (PQ hybrid) | 2674 | 5591 | 5694 | 318 | 0.94 | 4.16 | 2.50 | 0.163 | 0.268
+0x0001 X25519+AES128GCM+SHA256 (classical) | 304 | 835 | 830 | 318 | 0.42 | 2.23 | 1.33 | 0.152 | 0.257

@@ -1,0 +1,46 @@
+// SecureCore lab: a dev-only test screen that runs the two-device MLS exchange against the
+// development relay. Separate application id, so it installs beside (never over) the oQulta app.
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+def gitSha = { ->
+    try {
+        def p = ["git", "rev-parse", "--short=12", "HEAD"].execute(null, rootDir)
+        p.waitFor()
+        return p.exitValue() == 0 ? p.in.text.trim() : "unknown"
+    } catch (Exception ignored) {
+        return "unknown"
+    }
+}()
+
+android {
+    namespace "org.oqulta.securecore.lab"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.pcm.securecore.lab"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+        buildConfigField "String", "GIT_SHA", "\"${gitSha}\""
+        // The development relay, reached through `adb reverse tcp:4471 tcp:4471`.
+        buildConfigField "String", "RELAY_URL", "\"ws://127.0.0.1:4471/mls/v1\""
+        ndk { abiFilters "arm64-v8a" }
+    }
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    implementation project(":securecore")
+}

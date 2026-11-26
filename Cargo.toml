@@ -1,0 +1,95 @@
+# oQultus (SecureCore) — standalone Cargo workspace.
+#
+# This workspace is independent of the oQulta app: nothing here references the
+# app. It compiles, tests and gates on its own.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/oqulta-secure-core",
+    "crates/oqulta-dr-lab1",
+    "crates/securecore-core",
+    "crates/securecore-store",
+    "crates/securecore-ffi",
+    "crates/securecore-testkit",
+    "crates/securecore-vault",
+]
+# The fuzz package needs nightly; it is its own workspace so the stable gates
+# never depend on it.
+exclude = ["fuzz", "tools/uniffi-bindgen"]
+
+[workspace.package]
+version = "0.3.0-rc.9"
+edition = "2021"
+rust-version = "1.85"
+# Dual-licensed "MIT OR Apache-2.0".
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/oqultus/oqultus"
+authors = ["oQulta Secure Core contributors"]
+publish = false
+
+# Every dependency below is pinned here so each crate in the workspace uses
+# one version, and so the license inventory (docs/dependency-inventory.md)
+# has a single place to read from. Only established primitive
+# implementations are admitted: RustCrypto and dalek-cryptography crates.
+[workspace.dependencies]
+# RFC 7748 X25519 — dalek-cryptography (BSD-3-Clause)
+x25519-dalek = { version = "2.0", default-features = false, features = ["alloc", "precomputed-tables", "zeroize", "static_secrets"] }
+# RFC 8032 Ed25519 — dalek-cryptography (BSD-3-Clause)
+ed25519-dalek = { version = "2.1", default-features = false, features = ["alloc", "fast", "zeroize", "rand_core"] }
+# RFC 8439 ChaCha20-Poly1305 — RustCrypto (Apache-2.0 OR MIT)
+chacha20poly1305 = { version = "=0.10.1", default-features = false, features = ["alloc"] }
+# RFC 5869 HKDF and FIPS 180-4 SHA-2 — RustCrypto (Apache-2.0 OR MIT)
+hkdf = { version = "=0.12.4", default-features = false }
+sha2 = { version = "0.10", default-features = false }
+# Secret erasure — RustCrypto (Apache-2.0 OR MIT)
+zeroize = { version = "1.8", default-features = false, features = ["alloc", "zeroize_derive"] }
+# No-replace rename (renameat2 RENAME_NOREPLACE / renameatx_np RENAME_EXCL)
+# for publishing verified attachment files — bytecodealliance (Apache-2.0
+# WITH LLVM-exception OR Apache-2.0 OR MIT). Already in the shipping graph
+# through uniffi (tempfile) at this version with the same features.
+rustix = { version = "=1.1.6", default-features = false, features = ["fs", "std"] }
+# Constant-time comparison — dalek-cryptography (BSD-3-Clause)
+subtle = { version = "2.6", default-features = false }
+# CSPRNG trait + OS entropy — rust-random (Apache-2.0 OR MIT)
+rand_core = { version = "0.6", default-features = false, features = ["getrandom"] }
+
+# MLS (RFC 9420) — OpenMLS, MIT. Pinned exactly (security history in docs/security/openmls-selection.md). The post-quantum
+# feature enables the draft-ietf-mls-pq-ciphersuites suites; the profile uses
+# MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519. No other draft feature, and
+# never `crypto-debug` or `test-utils`, in anything that ships.
+openmls = { version = "=0.9.2", default-features = false, features = ["draft-ietf-mls-pq-ciphersuites"] }
+openmls_traits = { version = "=0.6.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
+openmls_basic_credential = { version = "=0.6.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
+# Crypto provider — RustCrypto-based, MIT; pulls hpke-rs (MPL-2.0,
+# allowed by name, see deny.toml).
+openmls_rust_crypto = { version = "=0.6.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
+# Storage provider — upstream SQLite (rusqlite, bundled SQLite), MIT.
+openmls_sqlite_storage = { version = "=0.3.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
+# At rest: SQLCipher (page-level AES-256 encryption of the
+# whole store) bundled, with vendored OpenSSL as its cipher provider ONLY. deny.toml `wrappers` keep
+# openssl-sys reachable solely through libsqlite3-sys; no MLS or message crypto uses it (OpenMLS +
+# RustCrypto), checked in CI by scripts/openssl-scope-guard.sh.
+rusqlite = { version = "0.37", features = ["bundled-sqlcipher-vendored-openssl"] }
+# FFI — UniFFI, MPL-2.0 (allowed by name, see deny.toml).
+uniffi = { version = "=0.32.2" }
+
+# Test-only
+openmls_memory_storage = { version = "=0.6.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
+hex = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = false
+strip = "symbols"
+
+# Keep test builds honest about arithmetic: overflow panics in debug AND release
+# test profiles, so a wrapping bug can never hide behind an optimisation level.
+[profile.test]
+overflow-checks = true
+[profile.bench]
+overflow-checks = true

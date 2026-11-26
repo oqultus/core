@@ -1,0 +1,136 @@
+# libFuzzer harnesses for the wire-facing decoders.
+#
+# This is its own package, excluded from the main workspace, because
+# cargo-fuzz needs nightly and we do not want the stable gates to depend on
+# it. Run from the repo root:
+#
+#   cargo +nightly fuzz run envelope_header   -- -max_total_time=60
+#   cargo +nightly fuzz run command_codec     -- -max_total_time=60
+#   cargo +nightly fuzz run outcome_codec     -- -max_total_time=60
+#   cargo +nightly fuzz run core_execute      -- -max_total_time=60
+#   cargo +nightly fuzz run ocex_frame        -- -max_total_time=60
+#   cargo +nightly fuzz run key_material      -- -max_total_time=60
+#   cargo +nightly fuzz run mls_incoming      -- -max_total_time=60
+#   cargo +nightly fuzz run mls_key_package   -- -max_total_time=60
+#
+# The corpus and artifacts directories are git-ignored; a crash reproducer
+# is committed as a regular test, never as a corpus file.
+
+[package]
+name = "oqulta-secure-core-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
+sha2 = { version = "0.10", default-features = false }
+
+[dependencies.oqulta-secure-core]
+path = "../crates/oqulta-secure-core"
+
+# SecureCore MLS profile: the decode entry points the app exposes to the relay.
+[dependencies.securecore-core]
+path = "../crates/securecore-core"
+features = ["kat"]
+
+[dependencies.openmls_rust_crypto]
+version = "=0.6.0"
+features = ["draft-ietf-mls-pq-ciphersuites"]
+
+# The OpenMlsProvider trait, for the guarded provider the MLS targets use (already in the graph).
+[dependencies.openmls_traits]
+version = "=0.6.0"
+features = ["draft-ietf-mls-pq-ciphersuites"]
+
+[[bin]]
+name = "envelope_header"
+path = "fuzz_targets/envelope_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "command_codec"
+path = "fuzz_targets/command_codec.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "outcome_codec"
+path = "fuzz_targets/outcome_codec.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ocex_frame"
+path = "fuzz_targets/ocex_frame.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "credential_certificate"
+path = "fuzz_targets/credential_certificate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "credential_roster"
+path = "fuzz_targets/credential_roster.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "core_execute"
+path = "fuzz_targets/core_execute.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "key_material"
+path = "fuzz_targets/key_material.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mls_incoming"
+path = "fuzz_targets/mls_incoming.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mls_key_package"
+path = "fuzz_targets/mls_key_package.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "attachment_open"
+path = "fuzz_targets/attachment_open.rs"
+test = false
+doc = false
+bench = false
+
+[dependencies.securecore-vault]
+path = "../crates/securecore-vault"
+
+[[bin]]
+name = "vault_envelope_parse"
+path = "fuzz_targets/vault_envelope_parse.rs"
+test = false
+doc = false
+bench = false

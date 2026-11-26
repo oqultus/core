@@ -1,0 +1,23 @@
+# Host-only build tool: generates the Kotlin (and later Swift) bindings from
+# the compiled securecore-ffi library. Its own workspace, excluded from the
+# main one, so its CLI dependencies (askama, goblin, ...) never enter the
+# shipped graph or its license/advisory gates. Not shipped in any app.
+#
+#   cargo run --manifest-path tools/uniffi-bindgen/Cargo.toml -- \
+#     generate --library <libsecurecore_ffi.so> --language kotlin --out-dir <dir>
+
+[package]
+name = "securecore-uniffi-bindgen"
+version = "0.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+uniffi = { version = "=0.32.2", features = ["cli"] }
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/main.rs"

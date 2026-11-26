@@ -1,0 +1,46 @@
+[package]
+name = "securecore-core"
+description = "SecureCore: the oQulta MLS profile on OpenMLS (RFC 9420) and the OQA1 attachment format. Policy and glue only; no cryptographic primitive is implemented here."
+# Released as securecore-core-v<version> (one tag for the three crates).
+version = "0.3.0-rc.9"
+edition.workspace = true
+rust-version = "1.94"
+license = "MIT OR Apache-2.0"
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+openmls = { workspace = true }
+openmls_basic_credential = { workspace = true }
+openmls_traits = { workspace = true }
+# SHA-256 for the verification display values (RustCrypto, already in the graph).
+sha2 = { workspace = true }
+# Attachments (OQA1, docs/security/securecore-attachments-design.md): STREAM
+# over ChaCha20-Poly1305 via RustCrypto aead::stream (feature `stream`, new
+# in the shipping feature set), HKDF-SHA-256, OS CSPRNG, constant-time hash
+# compare, key erasure. All crates were already in the shipping graph.
+chacha20poly1305 = { workspace = true, features = ["stream"] }
+hkdf = { workspace = true }
+rand_core = { workspace = true }
+subtle = { workspace = true }
+zeroize = { workspace = true }
+rustix = { workspace = true }
+
+[features]
+# Exposes `attachment::seal_with` (caller-chosen key and nonce prefix) for
+# known-answer tests and the fuzz harness. Never enabled in app builds.
+kat = []
+
+[dev-dependencies]
+openmls_rust_crypto = { workspace = true }
+ed25519-dalek = { workspace = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+unused_must_use = "deny"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

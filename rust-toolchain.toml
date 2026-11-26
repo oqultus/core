@@ -1,0 +1,6 @@
+# Pinned so that `cargo fmt`, `cargo clippy` and `cargo test` produce the same
+# result on every machine and in CI. Bump deliberately, in its own commit.
+[toolchain]
+channel = "1.99.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

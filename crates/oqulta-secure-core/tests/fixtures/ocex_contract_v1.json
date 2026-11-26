@@ -1,0 +1,33 @@
+{
+  "profile": "OCEX-1-structural-only",
+  "provenance": "Original oQulta Secure Core architecture fixtures; MIT; payload 00 is NOT an MLS message",
+  "valid": [
+    {
+      "id": "application-suite1-epoch0",
+      "hex": "4f43455801010001000102030405060708090a0b0c0d0e0f00000000000000000000000100",
+      "kind": 1,
+      "suite": 1,
+      "epoch": 0,
+      "conversation_hex": "000102030405060708090a0b0c0d0e0f",
+      "payload_hex": "00"
+    },
+    {
+      "id": "handshake-suite3-epoch1",
+      "hex": "4f43455801020003000102030405060708090a0b0c0d0e0f00000000000000010000000100",
+      "kind": 2,
+      "suite": 3,
+      "epoch": 1,
+      "conversation_hex": "000102030405060708090a0b0c0d0e0f",
+      "payload_hex": "00"
+    }
+  ],
+  "mutations": [
+    {"id": "bad-magic", "offset": 0, "hex": "00", "error": "InvalidMagic"},
+    {"id": "unknown-revision", "offset": 4, "hex": "02", "error": "UnsupportedVersion"},
+    {"id": "unknown-kind", "offset": 5, "hex": "ff", "error": "UnsupportedKind"},
+    {"id": "unnegotiated-suite", "offset": 6, "hex": "ffff", "error": "UnsupportedSuite"},
+    {"id": "zero-length", "offset": 32, "hex": "00000000", "error": "InvalidLength"},
+    {"id": "length-overflow", "offset": 32, "hex": "ffffffff", "error": "InvalidLength"},
+    {"id": "missing-byte", "offset": 32, "hex": "00000002", "error": "InvalidLength"}
+  ]
+}

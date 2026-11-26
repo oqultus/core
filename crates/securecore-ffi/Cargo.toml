@@ -1,0 +1,58 @@
+[package]
+name = "securecore-ffi"
+description = "SecureCore: UniFFI surface (Kotlin/Swift) over securecore-store. Opaque bytes and handles only; never key material."
+# Released as securecore-core-v<version> (one tag for the three crates).
+version = "0.3.0-rc.9"
+edition.workspace = true
+rust-version = "1.94"
+license = "MIT OR Apache-2.0"
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "securecore_ffi"
+
+[features]
+# Lab/test entry points (unsealed open, process_delivery, process_incoming,
+# create_group_with_peer). Off in app builds; the FFI
+# test suites and the lab apps enable it.
+lab-api = []
+
+[[test]]
+name = "adversarial"
+required-features = ["lab-api"]
+
+[[test]]
+name = "delivery"
+required-features = ["lab-api"]
+
+[[example]]
+name = "suite_bench"
+required-features = []
+
+[dependencies]
+zeroize = { workspace = true }
+securecore-core = { version = "0.3.0-rc.9", path = "../securecore-core" }
+securecore-store = { version = "0.3.0-rc.9", path = "../securecore-store" }
+uniffi = { workspace = true }
+
+[lints.rust]
+# UniFFI's generated scaffolding contains `unsafe` extern "C" glue, so this
+# crate cannot forbid unsafe code; it denies it in hand-written code.
+unsafe_code = "deny"
+missing_docs = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[dev-dependencies]
+# Only to forge hostile inputs in tests (a non-member's group, non-self-bound
+# credentials); the code under test is the FFI surface.
+openmls = { workspace = true }
+openmls_rust_crypto = { workspace = true }
+openmls_basic_credential = { workspace = true }
+# To inspect and set delivery bookkeeping in tests.
+rusqlite = { workspace = true }

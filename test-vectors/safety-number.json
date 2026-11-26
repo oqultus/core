@@ -1,0 +1,41 @@
+{
+  "name": "SecureCore safety number test vectors",
+  "profile": "oqulta-mls-profile/0.2 (label unchanged from 0.1)",
+  "algorithm": "keys sorted bytewise; material = for each key: u32 big-endian length || key; for block in [0,1]: SHA-256(label || block || material); first 60 bytes as 12 chunks of 5 bytes, each big-endian integer mod 100000, zero-padded to 5 digits, joined by single spaces",
+  "label": "oqulta-mls-profile/0.1 safety-number",
+  "source": "computed by test-vectors/gen_safety_number.sh, an independent shell implementation of the profile spec; all keys are synthetic; must equal securecore_core::verify::safety_number on every platform",
+  "vectors": [
+    {
+      "note": "synthetic: random 32-byte keys (fixed in the generator)",
+      "key_a_hex": "b86ab1f28031b68eec1002b6329ac75d5e96336c0e4b96ed38693613a67f05c6",
+      "key_b_hex": "51a02951d2f861d43e62910bf12844b5d7ceb341aedbd1bb6c68bd89c618653f",
+      "key_a_b64url": "uGqx8oAxto7sEAK2MprHXV6WM2wOS5btOGk2E6Z_BcY",
+      "key_b_b64url": "UaApUdL4YdQ-YpEL8ShEtdfOs0Gu29G7bGi9icYYZT8",
+      "safety_number": "49143 07268 91028 70698 11556 26377 24791 58240 09071 20285 57716 48848"
+    },
+    {
+      "note": "synthetic: 32 x 0x01 and 32 x 0x02",
+      "key_a_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+      "key_b_hex": "0202020202020202020202020202020202020202020202020202020202020202",
+      "key_a_b64url": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+      "key_b_b64url": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+      "safety_number": "38953 53078 65714 40542 38169 64918 96559 33927 76880 66428 35970 65633"
+    },
+    {
+      "note": "synthetic: bytes 0..31 and 32..63",
+      "key_a_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "key_b_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "key_a_b64url": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "key_b_b64url": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
+      "safety_number": "97783 17329 38902 59941 36764 38693 26325 17546 37974 31698 50707 31362"
+    },
+    {
+      "note": "synthetic: key_a > key_b (order must not matter)",
+      "key_a_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "key_b_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "key_a_b64url": "__________________________________________8",
+      "key_b_b64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "safety_number": "12459 91982 38450 75349 90442 60113 44653 85216 75118 33368 65307 48424"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+// SecureCore Kotlin binding: the UniFFI-generated bindings for securecore-ffi plus a thin client for
+// the relay's MLS Delivery Service. Native library and generated Kotlin come from
+// ../build-native.sh (build/rust/), never committed.
+plugins {
+    id "com.android.library"
+    id "org.jetbrains.kotlin.android"
+}
+
+android {
+    namespace "org.oqulta.securecore"
+    compileSdk 34
+    ndkVersion "26.1.10909125"
+
+    defaultConfig {
+        minSdk 26
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += ["${rootDir}/build/rust/kotlin"]
+            jniLibs.srcDirs += ["${rootDir}/build/rust/jniLibs"]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    // JNA: Apache-2.0 OR LGPL-2.1 (used under Apache-2.0). UniFFI's Kotlin bindings call through it.
+    implementation "net.java.dev.jna:jna:5.17.0@aar"
+    // OkHttp: Apache-2.0. WebSocket transport to the relay.
+    implementation "com.squareup.okhttp3:okhttp:4.12.0"
+}

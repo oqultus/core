@@ -1,0 +1,21 @@
+// SecureCore Android: the Kotlin binding library and the lab app.
+//
+// A standalone Gradle build, independent of the React Native app in android/: nothing here
+// references the app and the app does not reference this. The lab APK contains no libsignal (see
+// scripts/no-libsignal-scan.sh); the legacy app and its libsignal path are untouched.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "securecore-android"
+include(":securecore", ":lab")

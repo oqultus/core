@@ -1,0 +1,163 @@
+# cargo-deny policy for oQulta Secure Core.
+#
+# This is the license and provenance gate for this workspace and for the host-only
+# binding generator in tools/uniffi-bindgen (CI runs `cargo deny check licenses bans
+# sources` on both). It fails closed: a dependency whose license is not on the allow list, that is
+# fetched from anywhere other than crates.io, or that appears on the ban list,
+# breaks the build.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+# RustSec advisories: unmaintained/unsound crates are errors, not warnings.
+unmaintained = "all"
+# Time-boxed exceptions. Each names the advisory, why it is accepted, and the
+# date by which it must be re-decided (cargo-deny has no expiry field, so the
+# date in each reason is the record). `cargo deny check advisories` is a CI gate;
+# see README.md, "Supply-chain checks".
+ignore = [
+    # proc-macro-error2 is unmaintained. It is a compile-time proc-macro dep
+    # of hax-lib-macros <- libcrux-intrinsics <- libcrux-sha3 <- hpke-rs
+    # <- openmls_rust_crypto (the OpenMLS crypto provider). Nothing of it
+    # runs on a device. Re-decide by 2027-01-31 .
+    { id = "RUSTSEC-2026-0173", reason = "unmaintained compile-time proc-macro under the OpenMLS provider; re-decide by 2027-01-31" },
+    # crypto-bigint 0.5.5 timing variability (published 2026-10-23; fix only in 0.7.6+, i.e. elliptic-curve 0.14,
+    # which openmls_rust_crypto 0.6 / hpke-rs-rust-crypto 0.7 / openmls_basic_credential 0.6 do not support).
+    # Reached only through elliptic-curve 0.13 (P-256, P-384, k256). The profile is suite 0x004E only (X-Wing,
+    # AES-256-GCM, SHA-384, Ed25519): SecureCore never generates or holds a P-256/P-384/k256 secret, so no
+    # secret-dependent operation runs in the affected code. A peer KeyPackage on another suite can make OpenMLS
+    # verify an ECDSA signature (public inputs only) before it is refused; core v0.3.0 refuses the suite first.
+    # Accepted risk; re-decide by 2027-01-31 or when the OpenMLS providers move to elliptic-curve 0.14.
+    { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5.5 via elliptic-curve 0.13 (P-256/P-384/k256): no secret ECC ops in profile 0x004E; accepted risk, re-decide by 2027-01-31" },
+    # basic-toml is unmaintained. It comes in through askama_derive (feature "config") <- askama <- uniffi_bindgen,
+    # which runs only in the build-time binding generator (tools/uniffi-bindgen) and is never compiled into the
+    # shipped library; in this workspace it is lock-only (scripts/lock-only-guard.sh). No release drops it yet:
+    # askama replaced basic-toml with toml upstream (https://github.com/askama-rs/askama/commit/3863808cf594,
+    # 2026-10-20), but the latest askama is still 0.16.1 (2026-09-04), and uniffi_bindgen 0.33.0 still needs
+    # askama ^0.16 with "config". A git dependency is refused by [sources]. Re-decide by 2027-02-28 or on the
+    # first askama release after 0.16.1.
+    { id = "RUSTSEC-2026-0374", reason = "unmaintained, build-time binding generator only, never shipped; askama fix unreleased; re-decide by 2027-02-28" },
+    # SQLite before 3.54.0 can return stale page-cache bytes when a database is opened with a -wal file whose page
+    # size differs (https://sqlite.org/releaselog/3_54_0.html). What is compiled here is the SQLCipher 4.6.1
+    # amalgamation (SQLite 3.46.1) inside libsqlite3-sys 0.35.0, required by rusqlite 0.37.
+    # The fixed SQLCipher bundle exists (libsqlite3-sys 0.40.0 -> sqlcipher-src 420.0.0 = SQLCipher 4.20.0,
+    # SQLite 3.54.1; rusqlite 0.42+) but cannot be reached: openmls_sqlite_storage 0.3.0 requires rusqlite ^0.37,
+    # its only newer release (0.4.0-rc.1, OpenMLS pre-release) requires rusqlite ^0.41, refinery-core 0.10.1 caps
+    # rusqlite at <= 0.41, and libsqlite3-sys declares links = "sqlite3", so the store cannot use a newer
+    # libsqlite3-sys than the OpenMLS storage provider. Do NOT clear this by moving to rusqlite 0.41 /
+    # libsqlite3-sys 0.39.x: the advisory marks >= 0.39.0 patched, but 0.39.x builds SQLCipher from
+    # sqlcipher-src =419.0.6 (SQLite 3.53.4), which is still affected, so the gate would go quiet without a fix.
+    # Exposure: the store runs in WAL mode. Exploiting it needs a crafted database and -wal pair opened by the
+    # victim. Under open_sealed SQLCipher encrypts and HMAC-checks every database and WAL page with the at-rest
+    # key, so forging a -wal the store accepts also needs that key. The core does not confine paths: the native
+    # caller must pass only app-controlled paths (in the app's private store) to open_sealed / open. There is no
+    # route from network input to a path and no database import. Impact is stale bytes returned to the same
+    # process. Other SQLite fixes missing from 3.46.1 are covered in docs/THREAT-MODEL.md (section 3.4).
+    # Sources: https://rustsec.org/advisories/RUSTSEC-2026-0459 ,
+    # https://github.com/sqlcipher/sqlcipher/releases/tag/v4.20.0 ,
+    # https://github.com/openmls/openmls/blob/main/sqlite_storage/Cargo.toml (rusqlite 0.41 on main too).
+    # Re-decide by 2027-02-28, or when the OpenMLS storage provider (and refinery) accept rusqlite >= 0.42.
+    { id = "RUSTSEC-2026-0459", reason = "fixed SQLCipher bundle (libsqlite3-sys 0.40) unreachable while openmls_sqlite_storage pins rusqlite 0.37; needs an attacker-written database and -wal accepted under the at-rest key (open_sealed); re-decide by 2027-02-28" },
+]
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+# Permissive only. Copyleft of any strength (GPL, LGPL, AGPL, MPL, SSPL,
+# EUPL, CDDL) is absent from this list on purpose and therefore denied,
+# except the crate-scoped MPL-2.0 exceptions below.
+# Only licenses actually present in the dependency graph are listed, so an
+# unused allowance cannot quietly admit a future dependency; extend this list
+# in the same commit that adds the dependency, with the inventory updated.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "BSD-3-Clause",
+    "Unicode-3.0",
+]
+
+# MPL-2.0 is approved for exactly these crates, unmodified, from crates.io — the HPKE
+# implementation used by OpenMLS's RustCrypto provider, and UniFFI for the
+# Android/iOS bindings. MPL-2.0 is file-level copyleft: SecureCore's own
+# source stays "MIT OR Apache-2.0"; these crates keep MPL-2.0 and their source is available
+# from crates.io and upstream (see THIRD_PARTY_NOTICES.md). MPL-2.0 is NOT
+# allowed globally: any other MPL-2.0 crate still fails this gate.
+# Every entry below matches a crate in Cargo.lock; uniffi_bindgen and uniffi_udl
+# are in the graph of tools/uniffi-bindgen only (host build tool, never shipped).
+[[licenses.exceptions]]
+crate = "hpke-rs"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "hpke-rs-crypto"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "hpke-rs-rust-crypto"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "uniffi"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "uniffi_core"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "uniffi_macros"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "uniffi_meta"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "uniffi_internal_macros"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "uniffi_bindgen"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "uniffi_udl"
+allow = ["MPL-2.0"]
+[[licenses.exceptions]]
+crate = "uniffi_pipeline"
+allow = ["MPL-2.0"]
+# Permissive licenses outside the allow list, admitted for one crate each
+# (OpenMLS integration):
+# foldhash (Zlib): hasher in hashbrown <- rusqlite.
+[[licenses.exceptions]]
+crate = "foldhash"
+allow = ["Zlib"]
+# libloading (ISC): build-time and host-only (clang-sys <- bindgen <-
+# crabgrind <- libcrux-secrets); absent from the Android target graph.
+[[licenses.exceptions]]
+crate = "libloading"
+allow = ["ISC"]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+deny = [
+    # Clean-room rule: no Signal implementation code may enter this tree,
+    # linked or vendored. The crates below are AGPL-3.0.
+    { crate = "libsignal-protocol", reason = "AGPL-3.0; clean-room rule" },
+    { crate = "libsignal-core", reason = "AGPL-3.0; clean-room rule" },
+    { crate = "libsignal-net", reason = "AGPL-3.0; clean-room rule" },
+    { crate = "zkgroup", reason = "AGPL-3.0; clean-room rule" },
+    # No C cryptography. SecureCore's own crates are Rust with #![forbid(unsafe_code)]
+    # (securecore-ffi: deny, for UniFFI scaffolding); the only C compiled in is
+    # the bundled SQLCipher amalgamation (libsqlite3-sys) and, for it alone, vendored OpenSSL (see below).
+    { crate = "openssl", reason = "C toolchain + non-pure-Rust; not admitted" },
+    # Scoped exception (23 Oct 2026): vendored OpenSSL
+    # only as SQLCipher's cipher provider for at-rest storage. Only libsqlite3-sys may depend on
+    # openssl-sys, and only openssl-sys on openssl-src. MLS/message crypto never uses it.
+    { crate = "openssl-sys", wrappers = ["libsqlite3-sys"], reason = "C crypto admitted only for SQLCipher at rest" },
+    { crate = "openssl-src", wrappers = ["openssl-sys"], reason = "vendored OpenSSL source for SQLCipher only" },
+    { crate = "libsodium-sys", reason = "C toolchain; not admitted" },
+    { crate = "sodiumoxide", reason = "unmaintained; C toolchain; not admitted" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

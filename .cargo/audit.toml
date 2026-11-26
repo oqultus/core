@@ -1,0 +1,35 @@
+# cargo-audit configuration for the secure-core workspace. Keep in step with
+# the advisory exceptions in deny.toml and scripts/lock-only-guard.sh.
+#
+# cargo-audit reads every Cargo.lock entry, including optional dependencies
+# that no feature in this workspace enables (Cargo locks them anyway). The
+# four "lock-only" advisories below are in crates that are never compiled:
+# scripts/lock-only-guard.sh fails CI if any of them enters the resolved
+# graph for any target with all features, which turns this exception into a
+# checked invariant instead of a blind ignore.
+[advisories]
+ignore = [
+    # proc-macro-error2 unmaintained: compile-time proc-macro under
+    # hax-lib-macros <- libcrux-* <- hpke-rs <- openmls_rust_crypto. In the
+    # graph, never on a device. Re-decide by 2027-01-31 .
+    "RUSTSEC-2026-0173",
+    # Lock-only (guarded): libcrux-hmac-drbg <- openmls_libcrux_crypto
+    # (optional dep of openmls, feature libcrux-provider, not enabled).
+    "RUSTSEC-2026-0329",
+    # Lock-only (guarded): libcrux-kem <- hpke-rs-libcrux (optional dep of
+    # hpke-rs, not enabled; the RustCrypto backend is used).
+    "RUSTSEC-2026-0330",
+    "RUSTSEC-2026-0331",
+    # Lock-only (guarded): basic-toml <- askama_derive <- uniffi_bindgen
+    # (optional dep of uniffi, feature cli/bindgen, not enabled here; the
+    # binding generator lives in tools/uniffi-bindgen, outside this workspace).
+    "RUSTSEC-2026-0374",
+    # crypto-bigint 0.5.5 timing variability, via elliptic-curve 0.13 (P-256/P-384/k256) in the OpenMLS
+    # providers; no secret ECC operation in profile 0x004E. Accepted risk (see deny.toml); re-decide
+    # by 2027-01-31 or when the providers move to elliptic-curve 0.14.
+    "RUSTSEC-2026-0387",
+    # Bundled SQLCipher 4.6.1 (SQLite 3.46.1) in libsqlite3-sys 0.35.0. The fixed bundle
+    # (libsqlite3-sys 0.40) is unreachable while openmls_sqlite_storage pins rusqlite 0.37; full
+    # reasoning in deny.toml. Re-decide by 2027-02-28.
+    "RUSTSEC-2026-0459",
+]

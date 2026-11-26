@@ -1,0 +1,40 @@
+[package]
+name = "securecore-store"
+description = "SecureCore: persistent OpenMLS provider (RustCrypto + upstream SQLite storage) for one device."
+# Released as securecore-core-v<version> (one tag for the three crates).
+version = "0.3.0-rc.9"
+edition.workspace = true
+rust-version = "1.94"
+license = "MIT OR Apache-2.0"
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Test-only: abort the process at named points (env SECURECORE_FAULT=<point>)
+# to prove crash atomicity. Must never be enabled in an app build.
+fault-injection = []
+
+[dependencies]
+securecore-core = { version = "0.3.0-rc.9", path = "../securecore-core" }
+openmls = { workspace = true }
+openmls_traits = { workspace = true }
+openmls_basic_credential = { workspace = true }
+openmls_rust_crypto = { workspace = true }
+openmls_sqlite_storage = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+zeroize = { workspace = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+unused_must_use = "deny"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[dev-dependencies]
+ed25519-dalek = { workspace = true, features = ["std"] }

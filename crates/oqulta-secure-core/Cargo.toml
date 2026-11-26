@@ -1,0 +1,58 @@
+[package]
+name = "oqulta-secure-core"
+description = "oQulta Secure Core: clean-room, permissively licensed end-to-end encryption core (development scaffold, not production)"
+version = "0.0.1" # legacy scaffold: its wire packets encode this version; not bumped with the workspace
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+readme = "../../README.md"
+keywords = ["cryptography", "e2ee", "x25519", "ed25519", "chacha20poly1305"]
+categories = ["cryptography"]
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+default = ["std"]
+# `std` adds `impl std::error::Error for Error`. Without it the crate is
+# `no_std + alloc`, which is what the future WASM and embedded binding crates
+# build against. CI builds and tests only the default (`std`) configuration.
+std = []
+# `test-support` exposes `store::conformance`, the executable provider
+# contract, so platform adapter crates can run it against real engines.
+# Opt-in. Nothing prevents a production build from enabling it; the binding
+# crate must not, and its CI should check that.
+test-support = []
+
+[dependencies]
+x25519-dalek = { workspace = true }
+ed25519-dalek = { workspace = true }
+chacha20poly1305 = { workspace = true }
+hkdf = { workspace = true }
+sha2 = { workspace = true }
+zeroize = { workspace = true }
+subtle = { workspace = true }
+rand_core = { workspace = true }
+
+[dev-dependencies]
+hex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+unused_must_use = "deny"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Secrets must never reach a Debug/Display impl by accident; the crate
+# provides redacted impls explicitly where needed.
+missing_errors_doc = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"

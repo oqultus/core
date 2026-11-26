@@ -1,0 +1,38 @@
+[package]
+name = "oqulta-dr-lab1"
+description = "DR-LAB1 laboratory component: structural prep for the classical Double Ratchet profile. NON-SHIPPING. Implements no cryptography."
+version = "0.0.1" # legacy scaffold, not shipped; keeps its own version
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+# `test-support` exposes constructors that position state at an arbitrary
+# value — `ChainIndex::at`. There is no safe general rule for choosing a
+# starting index (that is the open restart question), so a default build does
+# not offer one. Opt-in, and only for harnesses.
+test-support = []
+
+[dependencies]
+# Key material is held as opaque 32-byte values a provider produced; it must
+# erase on drop even though nothing in this crate derives it yet.
+zeroize = { workspace = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+unused_must_use = "deny"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"

@@ -1,0 +1,6 @@
+/target/
+**/*.rs.bk
+# Fuzz campaign records and crash artifacts are uploaded by CI, never committed;
+# a crash reproducer is committed as a regular test.
+fuzz/campaign-record/
+fuzz/artifacts/
